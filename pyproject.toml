@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0", "setuptools-scm"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloudpost"
+version = "0.1.0"
+description = "Minimal mail transfer agent for Cloudflare Email Routing domains"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+    {name = "Steve Russell"},
+]
+keywords = ["email", "cloudflare", "dkim", "smtp", "mta"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Communications :: Email",
+    "Topic :: Communications :: Email :: Mail Transport Agents",
+]
+dependencies = [
+    "dkimpy>=1.0",
+    "dnspython>=2.0",
+    "pyyaml>=6.0",
+    "cryptography>=3.0",
+]
+
+[project.optional-dependencies]
+gateway = ["aiosmtpd>=1.4"]
+server = ["werkzeug>=2.0"]
+all = ["aiosmtpd>=1.4", "werkzeug>=2.0"]
+dev = ["pytest", "pytest-cov", "ruff"]
+
+[project.scripts]
+cloudpost = "cloudpost.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/cloudpost/cloudpost"
+Issues = "https://github.com/cloudpost/cloudpost/issues"
+
+[tool.setuptools.packages.find]
+include = ["cloudpost*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py39"

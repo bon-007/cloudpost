@@ -1,0 +1,29 @@
+[Unit]
+Description=cloudpost — mail transfer agent for Cloudflare Email Routing
+Documentation=https://github.com/cloudpost/cloudpost
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cloudpost
+Group=cloudpost
+ExecStart=/usr/local/bin/cloudpost serve
+WorkingDirectory=/etc/cloudpost
+Restart=on-failure
+RestartSec=5
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadOnlyPaths=/
+ReadWritePaths=/var/log/cloudpost /var/lib/cloudpost
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Config and key access
+EnvironmentFile=-/etc/cloudpost/env
+
+[Install]
+WantedBy=multi-user.target

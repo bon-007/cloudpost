@@ -1,0 +1,46 @@
+# cloudpost configuration
+# Run `cloudpost setup` to generate this interactively.
+
+# ── Domain & DKIM ────────────────────────────────────────────────
+domain: chappaquapoison.com
+dkim_private_key_path: ./keys/cowork.chappaquapoison.com.pem
+dkim_selector: cowork
+default_from: press@chappaquapoison.com
+
+# ── Outbound ─────────────────────────────────────────────────────
+# Cloudflare MX servers (you shouldn't need to change these)
+mx_servers:
+  - route1.mx.cloudflare.net
+  - route2.mx.cloudflare.net
+  - route3.mx.cloudflare.net
+
+# ── Inbound (IMAP fetch) ────────────────────────────────────────
+# cloudpost pulls mail from wherever Cloudflare Email Routing
+# forwards to. For Google Workspace:
+imap_host: imap.gmail.com
+imap_port: 993
+imap_username: grant@prism.com
+imap_password: ""  # Use an App Password, not your login password
+imap_folder: INBOX
+imap_poll_interval: 60
+imap_mark_read: true
+imap_delete_after_fetch: false
+
+# ── Local Maildir ────────────────────────────────────────────────
+# Where mail is stored locally. Standard Maildir format.
+# maildir: ~/.local/share/cloudpost/chappaquapoison.com
+
+# ── Local SMTP gateway ──────────────────────────────────────────
+# Any mail client on this machine can send through localhost:2525.
+# cloudpost signs with DKIM and delivers automatically.
+smtp_host: "127.0.0.1"
+smtp_port: 2525
+
+# ── HTTP API ─────────────────────────────────────────────────────
+api_host: "127.0.0.1"
+api_port: 8025
+api_token: "change-me-to-a-real-token"
+
+# ── Logging ──────────────────────────────────────────────────────
+log_level: INFO
+# log_file: /var/log/cloudpost.log
