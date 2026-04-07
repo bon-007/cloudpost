@@ -44,6 +44,17 @@ class Config:
 
     api_token: str = ""
 
+    # Smarthost relay (authenticated SMTP through an external server)
+    # Use this when your sending IP is blocklisted (e.g., datacenter/cloud IPs
+    # on Spamhaus PBL). The smarthost accepts authenticated SMTP and delivers
+    # with its own clean reputation. Works with any SMTP relay: your own VPS
+    # running Postfix, Google Workspace smtp-relay, SendGrid, Mailgun, etc.
+    smarthost_host: str = ""
+    smarthost_port: int = 587
+    smarthost_username: str = ""
+    smarthost_password: str = ""
+    smarthost_tls: str = "starttls"  # "starttls", "ssl", or "none"
+
     # Local SMTP gateway
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 2525
@@ -110,6 +121,19 @@ class Config:
             errors.append(f"DKIM key not found: {self.dkim_private_key_path}")
         if self.api_token and len(self.api_token) < 16:
             errors.append("api_token should be at least 16 characters")
+        return errors
+
+    def validate_smarthost(self) -> list:
+        """Return validation errors for smarthost configuration."""
+        errors = []
+        if not self.smarthost_host:
+            errors.append("smarthost_host is required for smarthost delivery")
+        if not self.smarthost_username:
+            errors.append("smarthost_username is required for smarthost delivery")
+        if not self.smarthost_password:
+            errors.append("smarthost_password is required for smarthost delivery")
+        if self.smarthost_tls not in ("starttls", "ssl", "none"):
+            errors.append("smarthost_tls must be 'starttls', 'ssl', or 'none'")
         return errors
 
     def validate_imap(self) -> list:

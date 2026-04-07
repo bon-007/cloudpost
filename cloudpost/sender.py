@@ -12,7 +12,7 @@ For external recipients, cloudpost delivers directly to the recipient's
 MX server. This requires proper DNS setup (SPF + DKIM) and ideally a
 host with a static IP and clean reputation.
 
-Two delivery modes:
+Three delivery modes:
   1. "relay" — Send to your own domain via Cloudflare MX, let routing
      rules forward to the real destination. Works from any IP because
      Cloudflare trusts the DKIM signature. Limited to addresses that
@@ -21,6 +21,12 @@ Two delivery modes:
   2. "direct" — Deliver straight to the recipient's MX server. Requires
      your sending IP to be in SPF and have decent reputation. Works for
      any recipient on the internet.
+
+  3. "smarthost" — Send through an authenticated SMTP relay (your own
+     VPS, Google Workspace, SendGrid, etc.). The message is still
+     DKIM-signed by cloudpost, but handed to a server with a clean IP
+     for final delivery. Works for any recipient from any IP. This is
+     the general solution for datacenter/cloud IPs blocked by Spamhaus.
 """
 
 import smtplib
@@ -120,11 +126,18 @@ class Sender:
         # Determine delivery mode
         if mode == "auto":
             recipient_domain = to.split("@")[1]
-            mode = "relay" if recipient_domain == self.config.domain else "direct"
+            if recipient_domain == self.config.domain:
+                mode = "relay"
+            elif self.config.smarthost_host:
+                mode = "smarthost"
+            else:
+                mode = "direct"
 
         # Deliver
         if mode == "relay":
             return self._deliver_relay(from_addr, to, signed_msg)
+        elif mode == "smarthost":
+            return self._deliver_smarthost(from_addr, to, signed_msg)
         else:
             return self._deliver_direct(from_addr, to, signed_msg)
 
@@ -153,6 +166,49 @@ class Sender:
                 continue
 
         raise SendError(f"All MX servers failed. Last error: {last_error}")
+
+    def _deliver_smarthost(self, from_addr: str, to: str, signed_msg: bytes) -> dict:
+        """Deliver via authenticated SMTP smarthost relay."""
+        host = self.config.smarthost_host
+        port = self.config.smarthost_port
+        tls_mode = self.config.smarthost_tls
+
+        logger.info(
+            f"Smarthost delivery via {host}:{port}: {from_addr} -> {to}"
+        )
+
+        try:
+            if tls_mode == "ssl":
+                smtp = smtplib.SMTP_SSL(host, port, timeout=30)
+            else:
+                smtp = smtplib.SMTP(host, port, timeout=30)
+
+            smtp.ehlo(self.config.ehlo_domain)
+
+            if tls_mode == "starttls":
+                smtp.starttls()
+                smtp.ehlo(self.config.ehlo_domain)
+
+            if self.config.smarthost_username:
+                smtp.login(
+                    self.config.smarthost_username,
+                    self.config.smarthost_password,
+                )
+
+            result = smtp.sendmail(from_addr, to, signed_msg)
+            smtp.quit()
+
+            logger.info(f"Delivered successfully via smarthost {host}")
+            return {
+                "status": "sent",
+                "mode": "smarthost",
+                "host": host,
+                "from": from_addr,
+                "to": to,
+                "smtp_result": str(result),
+            }
+        except Exception as e:
+            raise SendError(f"Smarthost delivery via {host} failed: {e}")
 
     def _deliver_direct(self, from_addr: str, to: str, signed_msg: bytes) -> dict:
         """Deliver directly to the recipient's MX server."""
